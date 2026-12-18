@@ -45,6 +45,18 @@ report = audit({
 print(report.score, len(report.errors), len(report.warnings))
 ```
 
+With PyTorch Geometric, a `Data` object works directly (duck-typing, no extra
+dependency):
+
+```python
+from torch_geometric.datasets import Planetoid
+from gnn_audit import audit
+
+data = Planetoid(root="/tmp/Cora", name="Cora")[0]
+report = audit(data, task="node_classification")
+report.show()
+```
+
 ## What it checks
 
 Every finding comes with a level (`error` / `warning` / `info`), a count,
@@ -71,7 +83,46 @@ The HTML report includes a health score, the full check table and simple
 charts of the degree distribution and the class balance of each split. It is
 a single self-contained file with no external assets.
 
-## Example
+## Input rules
+
+Only node classification is supported. Supply one label per node (`N` or
+`N × 1`) and one split at a time. Boolean vectors are masks; integer vectors
+are node IDs, including integer 0/1 vectors — convert binary indicators to
+bool explicitly. Malformed shapes, invalid split indices and non-finite
+numeric labels raise `ValueError`. Out-of-range edge IDs are reported as
+errors. A `2 × 2` edge array is interpreted as two rows (source, target).
+
+Split overlap is checked even without labels. Matching finite feature rows
+and labels across distinct nodes trigger a warning; inspect their identities
+before removing any data. A shared node is counted separately as overlap.
+
+## How the score and statistics work
+
+The integrity score starts at 100. Each failed integrity check at error level
+deducts 25 points, down to zero — for example an empty graph, invalid
+endpoints, non-finite features, empty training or test sets, or overlap
+between two supplied splits. The weight is a heuristic, so check
+`report.errors` even for high scores, and remember that missing inputs limit
+the checks performed. Each finding keeps its original category and adds a
+group and penalty; statistical diagnostics such as distribution shift and
+missing classes stay visible without a penalty, and structural properties
+such as isolated nodes, components and one-hop train coverage are
+informational.
+
+Edge homophily counts valid non-loop edges with multiplicity. Its chance
+baseline is the dot product of source and target class proportions over those
+edges; for symmetric edges this equals the sum of squared degree shares.
+Adjustment uses `(observed - baseline) / (1 - baseline)`, and if the baseline
+is one, the adjusted value is null in JSON and N/A in text. Node homophily
+averages over nodes with neighbours using unique undirected neighbours.
+
+`stats["degree"]` counts distinct neighbours in either direction, excluding
+self-loops and invalid endpoints. `stats["in_degree"]` and
+`stats["out_degree"]` count valid stored arcs including repeats and loops.
+`num_edges` is the raw column count, so a symmetric edge list stores two arcs
+per non-loop edge.
+
+## Examples and verification
 
 ```bash
 python examples/audit_synthetic.py
@@ -79,7 +130,19 @@ python examples/audit_synthetic.py
 
 builds a synthetic graph with a few planted problems (a NaN, a constant and a
 duplicated feature column, a train/test overlap and a leaked duplicate) and
-writes the three report formats next to the script.
+writes the three report formats next to the script. The example intentionally
+contains bad data; expect two errors and four warnings.
+
+To verify the installation from the project root:
+
+```bash
+python -m unittest discover -s tests -v
+```
+
+For optional public split checks, install torch and torch-geometric and run
+`python examples/verify_planetoid.py` from the repository root. Audit results
+for the Planetoid datasets (Cora, CiteSeer, PubMed) are in
+`planetoid-results/`.
 
 ## Roadmap
 
@@ -91,62 +154,3 @@ writes the three report formats next to the script.
 ## License
 
 MIT
-
-## With PyTorch Geometric
-
-`gnn-audit` also accepts a PyG `Data` object directly (duck-typing, no extra dependency):
-
-```python
-from torch_geometric.datasets import Planetoid
-from gnn_audit import audit
-
-data = Planetoid(root="/tmp/Cora", name="Cora")[0]
-report = audit(data, task="node_classification")
-report.show()
-```
-
-## 0.1.2 behavior and local verification
-
-Run the install command from the extracted project root, then run
-`python -m unittest discover -s tests -v` and `python examples/audit_synthetic.py`.
-The example intentionally contains bad data. Expect two errors and four warnings.
-
-Only node_classification is supported. Supply one label per node (N or N by 1)
-and one split at a time. Boolean vectors are masks. Integer vectors are node
-IDs, including integer 0/1 vectors. Convert binary indicators to bool explicitly.
-Malformed shapes, invalid split indices and non-finite numeric labels raise
-ValueError. Out-of-range edge IDs are reported as errors. A 2 by 2 edge
-array is interpreted as two rows (source, target).
-
-Split overlap is checked even without labels. Matching finite feature rows
-and labels across distinct nodes trigger a warning. Inspect their identities
-before removing any data. A shared node is counted separately as overlap.
-
-Edge homophily counts valid non-loop edges with multiplicity. Its chance
-baseline is the dot product of source and target class proportions over those
-edges. For symmetric edges this equals the sum of squared degree shares.
-Adjustment uses (observed - baseline) / (1 - baseline). If baseline is one,
-the adjusted value is null in JSON and N/A in text. Node homophily averages
-over nodes with neighbours using unique undirected neighbours.
-
-## Reading scores in 0.1.2
-
-The integrity score starts at 100. Each failed integrity check at error
-level deducts 25 points, down to zero. Examples include an empty graph,
-invalid endpoints, non-finite features, empty training or test sets and
-overlap between two supplied splits. The weight is a heuristic. Check
-report.errors even for high scores. Missing inputs limit the checks performed.
-Scores from earlier versions included warnings and are not directly comparable.
-
-Each finding keeps its original category and adds group and penalty.
-Statistical diagnostics such as distribution shift and missing classes
-remain visible without a penalty. Structural properties such as isolated
-nodes, components and one-hop train coverage are informational.
-
-stats["degree"] counts distinct neighbours in either direction, excluding
-self-loops and invalid endpoints. stats["in_degree"] and stats["out_degree"]
-count valid stored arcs including repeats and loops. num_edges is the raw
-column count. A symmetric edge list stores two arcs per non-loop edge.
-
-For optional public split checks install torch and torch-geometric and run
-python examples/verify_planetoid.py from the repository root.
