@@ -6,6 +6,7 @@ import html
 import json
 from pathlib import Path
 
+from .core import format_adjusted
 from .core import Check, GraphData, collect_stats, normalise, run_checks
 
 _LEVEL_ICON = {"error": "✗", "warning": "!", "info": "·"}
@@ -31,17 +32,17 @@ class Report:
 
     @property
     def score(self) -> int:
-        """Rough 0–100 health score. Errors hurt much more than warnings."""
-        return max(0, 100 - 25 * len(self.errors) - 8 * len(self.warnings))
+        """Integrity score for observed checks only."""
+        return max(0, 100 - sum(c.penalty for c in self.checks))
 
     def show(self) -> None:
         s = self.stats
         print(f"gnn-audit — {s['num_nodes']} nodes, {s['num_edges']} edges, "
               f"{s['num_features']} features")
-        print(f"health score {self.score}/100 · "
+        print(f"integrity health score {self.score}/100 · "
               f"{len(self.errors)} error(s), {len(self.warnings)} warning(s)\n")
         for check in self.checks:
-            print(f"[{_LEVEL_ICON[check.level]}] {check.title}: {check.message}")
+            print(f"[{_LEVEL_ICON[check.level]}] {check.group} · {check.title}: {check.message}")
             if check.examples:
                 print(f"    examples: {check.examples}")
             if check.suggestion:
@@ -61,7 +62,7 @@ class Report:
 
     def to_json(self, path) -> Path:
         path = Path(path)
-        path.write_text(json.dumps(self.to_dict(), indent=2, ensure_ascii=False),
+        path.write_text(json.dumps(self.to_dict(), indent=2, ensure_ascii=False, allow_nan=False),
                         encoding="utf-8")
         return path
 
@@ -72,7 +73,7 @@ class Report:
             "",
             f"- Nodes: {s['num_nodes']} · Edges: {s['num_edges']} · "
             f"Features: {s['num_features']}",
-            f"- Health score: **{self.score}/100** "
+            f"- Integrity health score: **{self.score}/100** "
             f"({len(self.errors)} errors, {len(self.warnings)} warnings)",
         ]
         if s["splits"]:
@@ -81,11 +82,13 @@ class Report:
         if s.get("homophily"):
             h = s["homophily"]
             lines.append(f"- Homophily: edge {h['edge']:.3f}, "
-                         f"node {h['node']:.3f}, adjusted {h['adjusted']:.3f}")
-        lines += ["", "| Level | Check | Finding |", "|---|---|---|"]
+                         f"node {h['node']:.3f}, adjusted {format_adjusted(h)}")
+        lines.append(f"- Mean distinct neighbours (undirected, no loops): {s['degree']['mean']:.4f}")
+        lines.append("- Only integrity errors deduct points (25 each). Missing inputs limit coverage.")
+        lines += ["", "| Level | Group | Check | Finding |", "|---|---|---|---|"]
         for c in self.checks:
             msg = c.message.replace("|", "\\|")
-            lines.append(f"| {c.level} | {c.title} | {msg} |")
+            lines.append(f"| {c.level} | {c.group} | {c.title} | {msg} |")
         lines += ["", "## Suggested fixes", ""]
         fixes = [c for c in self.checks if c.suggestion]
         if fixes:
@@ -116,7 +119,7 @@ class Report:
                 fix = f"<div class='fix'>fix: {html.escape(c.suggestion)}</div>"
             rows.append(
                 f"<tr><td><span class='badge' style='background:{color}'>"
-                f"{c.level}</span></td><td>{html.escape(c.category)}</td>"
+                f"{c.level}</span></td><td>{html.escape(c.group)}</td>"
                 f"<td><strong>{html.escape(c.title)}</strong><br>"
                 f"{html.escape(c.message)}{examples}{fix}</td>"
                 f"<td class='num'>{c.count}</td></tr>")
@@ -125,7 +128,7 @@ class Report:
         if s.get("homophily"):
             h = s["homophily"]
             homophily = (f"<p>Homophily — edge {h['edge']:.3f} · node "
-                         f"{h['node']:.3f} · class-adjusted {h['adjusted']:.3f} "
+                         f"{h['node']:.3f} · class-adjusted {format_adjusted(h)} "
                          f"(chance {h['expected_by_chance']:.3f})</p>")
 
         splits = ""
@@ -154,7 +157,7 @@ footer {{ color: #808b96; font-size: .85rem; margin-top: 2.5rem; }}
 </style></head><body>
 <h1>Graph audit report</h1>
 <div class="summary">
-  <div class="card"><div class="big">{self.score}/100</div>health score</div>
+  <div class="card"><div class="big">{self.score}/100</div>integrity health score</div>
   <div class="card"><div class="big">{len(self.errors)}</div>errors</div>
   <div class="card"><div class="big">{len(self.warnings)}</div>warnings</div>
   <div class="card"><div class="big">{s['num_nodes']}</div>nodes</div>
@@ -162,7 +165,9 @@ footer {{ color: #808b96; font-size: .85rem; margin-top: 2.5rem; }}
   <div class="card"><div class="big">{s['num_features']}</div>features</div>
 </div>
 {splits}{homophily}
-<h2>Degree distribution</h2>
+<p>Only integrity errors deduct points (25 each). A perfect score covers only checks performed.</p>
+<h2>Distinct neighbours per node</h2>
+<p>Mean {s['degree']['mean']:.4f} · direction, loops and repeated edges ignored.</p>
 {_bar_chart(s['degree']['histogram'], '#2e86c1')}
 <h2>Class distribution per split</h2>
 {_class_chart(s['class_distribution'])}

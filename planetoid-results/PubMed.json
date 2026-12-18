@@ -1,0 +1,297 @@
+{
+  "task": "node_classification",
+  "score": 100,
+  "summary": {
+    "errors": 0,
+    "warnings": 1,
+    "checks": 12
+  },
+  "stats": {
+    "num_nodes": 19717,
+    "num_edges": 88648,
+    "num_features": 500,
+    "degree": {
+      "min": 1,
+      "median": 2.0,
+      "mean": 4.496018664096972,
+      "max": 171,
+      "histogram": [
+        {
+          "label": "1",
+          "count": 9094
+        },
+        {
+          "label": "2",
+          "count": 3357
+        },
+        {
+          "label": "3",
+          "count": 1584
+        },
+        {
+          "label": "4–6",
+          "count": 2047
+        },
+        {
+          "label": "7–13",
+          "count": 1956
+        },
+        {
+          "label": "14–171",
+          "count": 1679
+        }
+      ]
+    },
+    "degree_definition": "Distinct neighbours ignoring direction, loops and multiplicity",
+    "in_degree": {
+      "min": 1,
+      "median": 2.0,
+      "mean": 4.496018664096972,
+      "max": 171,
+      "histogram": [
+        {
+          "label": "1",
+          "count": 9094
+        },
+        {
+          "label": "2",
+          "count": 3357
+        },
+        {
+          "label": "3",
+          "count": 1584
+        },
+        {
+          "label": "4–6",
+          "count": 2047
+        },
+        {
+          "label": "7–13",
+          "count": 1956
+        },
+        {
+          "label": "14–171",
+          "count": 1679
+        }
+      ]
+    },
+    "out_degree": {
+      "min": 1,
+      "median": 2.0,
+      "mean": 4.496018664096972,
+      "max": 171,
+      "histogram": [
+        {
+          "label": "1",
+          "count": 9094
+        },
+        {
+          "label": "2",
+          "count": 3357
+        },
+        {
+          "label": "3",
+          "count": 1584
+        },
+        {
+          "label": "4–6",
+          "count": 2047
+        },
+        {
+          "label": "7–13",
+          "count": 1956
+        },
+        {
+          "label": "14–171",
+          "count": 1679
+        }
+      ]
+    },
+    "splits": {
+      "train": 60,
+      "val": 500,
+      "test": 1000
+    },
+    "class_distribution": {
+      "train": {
+        "0": 0.3333333333333333,
+        "1": 0.3333333333333333,
+        "2": 0.3333333333333333
+      },
+      "val": {
+        "0": 0.196,
+        "1": 0.388,
+        "2": 0.416
+      },
+      "test": {
+        "0": 0.18,
+        "1": 0.413,
+        "2": 0.407
+      }
+    },
+    "homophily": {
+      "edge": 0.8023869686851367,
+      "node": 0.7924123137418627,
+      "adjusted": 0.6860214783089259,
+      "expected_by_chance": 0.3706160846591402
+    }
+  },
+  "checks": [
+    {
+      "id": "class_shift",
+      "category": "splits",
+      "group": "Statistical diagnostics",
+      "penalty": 0,
+      "title": "Class distribution shift",
+      "level": "warning",
+      "count": 0,
+      "message": "Class 0 makes up 33.3% of train but 18.0% of test. Check whether this shift matches the evaluation design.",
+      "examples": [],
+      "suggestion": "Consider a stratified split, or report balanced accuracy / macro-F1."
+    },
+    {
+      "id": "isolated_nodes",
+      "category": "structure",
+      "group": "Structural properties",
+      "penalty": 0,
+      "title": "Isolated nodes",
+      "level": "info",
+      "count": 0,
+      "message": "Every node has a distinct neighbour.",
+      "examples": [],
+      "suggestion": ""
+    },
+    {
+      "id": "self_loops",
+      "category": "structure",
+      "group": "Structural properties",
+      "penalty": 0,
+      "title": "Self-loops",
+      "level": "info",
+      "count": 0,
+      "message": "No self-loops. Many layers add them internally, but check that yours does.",
+      "examples": [],
+      "suggestion": "If your layer does not add self-loops itself, node features are lost after the first aggregation."
+    },
+    {
+      "id": "duplicate_edges",
+      "category": "structure",
+      "group": "Structural properties",
+      "penalty": 0,
+      "title": "Duplicate edges",
+      "level": "info",
+      "count": 0,
+      "message": "No duplicate directed edges.",
+      "examples": [],
+      "suggestion": ""
+    },
+    {
+      "id": "directedness",
+      "category": "structure",
+      "group": "Structural properties",
+      "penalty": 0,
+      "title": "Graph is undirected",
+      "level": "info",
+      "count": 0,
+      "message": "Edges are symmetric.",
+      "examples": [],
+      "suggestion": ""
+    },
+    {
+      "id": "connected_components",
+      "category": "structure",
+      "group": "Structural properties",
+      "penalty": 0,
+      "title": "Connected components",
+      "level": "info",
+      "count": 1,
+      "message": "1 connected component(s); the largest holds 19717 of 19717 nodes (100.0%).",
+      "examples": [],
+      "suggestion": ""
+    },
+    {
+      "id": "degree_distribution",
+      "category": "structure",
+      "group": "Structural properties",
+      "penalty": 0,
+      "title": "Degree distribution",
+      "level": "info",
+      "count": 0,
+      "message": "Distinct neighbours (ignoring direction): min 1, median 2, mean 4.50, max 171.",
+      "examples": [],
+      "suggestion": ""
+    },
+    {
+      "id": "feature_nan_inf",
+      "category": "features",
+      "group": "Data integrity",
+      "penalty": 0,
+      "title": "NaN / Inf in features",
+      "level": "info",
+      "count": 0,
+      "message": "All feature values are finite.",
+      "examples": [],
+      "suggestion": ""
+    },
+    {
+      "id": "nodes_without_split",
+      "category": "splits",
+      "group": "Statistical diagnostics",
+      "penalty": 0,
+      "title": "Nodes in no split",
+      "level": "info",
+      "count": 18157,
+      "message": "18157 node(s) belong to no split. They still take part in message passing, which is standard in transductive settings but worth being aware of.",
+      "examples": [
+        560,
+        561,
+        562,
+        563,
+        564
+      ],
+      "suggestion": ""
+    },
+    {
+      "id": "test_without_train_neighbour",
+      "category": "splits",
+      "group": "Structural properties",
+      "penalty": 0,
+      "title": "Test nodes with no train neighbour",
+      "level": "info",
+      "count": 981,
+      "message": "981 test node(s) (98.1% of test) have no direct neighbour in the training set. Multi-hop paths may still connect them.",
+      "examples": [
+        18717,
+        18718,
+        18719,
+        18720,
+        18721
+      ],
+      "suggestion": "Interpret this count alongside training coverage, graph density and the number of message-passing layers."
+    },
+    {
+      "id": "homophily",
+      "category": "homophily",
+      "group": "Structural properties",
+      "penalty": 0,
+      "title": "Label homophily",
+      "level": "info",
+      "count": 0,
+      "message": "Edge homophily 0.802, node homophily 0.792, class-adjusted 0.686 (chance level 0.371).",
+      "examples": [],
+      "suggestion": ""
+    },
+    {
+      "id": "train_test_duplicates",
+      "category": "leakage",
+      "group": "Statistical diagnostics",
+      "penalty": 0,
+      "title": "Exact duplicates across train and test",
+      "level": "info",
+      "count": 0,
+      "message": "No distinct matches found among finite rows.",
+      "examples": [],
+      "suggestion": ""
+    }
+  ]
+}

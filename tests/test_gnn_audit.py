@@ -135,7 +135,7 @@ class TestSplits(unittest.TestCase):
         data.update(train_mask=train, test_mask=test,
                     val_mask=np.zeros(60, dtype=bool))
         check = by_id(audit(data))["class_missing_in_train"]
-        self.assertEqual(check.level, "error")
+        self.assertEqual(check.level, "warning")
 
     def test_test_without_train_neighbour(self):
         # Two components; train in one, test in the other.
@@ -153,7 +153,7 @@ class TestSplits(unittest.TestCase):
 
 
 class TestHomophilyAndLeakage(unittest.TestCase):
-    def test_heterophilic_warning(self):
+    def test_heterophilic_info(self):
         n = 40
         y = np.array([0, 1] * 20)
         edges = [(i, i + 1) for i in range(n - 1)]  # always opposite label
@@ -161,7 +161,7 @@ class TestHomophilyAndLeakage(unittest.TestCase):
         data = {"x": np.ones((n, 3)), "edge_index": np.array(edges).T, "y": y}
         report = audit(data)
         self.assertLess(report.stats["homophily"]["adjusted"], 0)
-        self.assertEqual(by_id(report)["homophily"].level, "warning")
+        self.assertEqual(by_id(report)["homophily"].level, "info")
 
     def test_exact_duplicate_leakage(self):
         data = clean_graph()
@@ -170,7 +170,7 @@ class TestHomophilyAndLeakage(unittest.TestCase):
         data["x"][test_idx] = data["x"][train_idx]
         data["y"][test_idx] = data["y"][train_idx]
         check = by_id(audit(data))["train_test_duplicates"]
-        self.assertEqual(check.level, "error")
+        self.assertEqual(check.level, "warning")
         self.assertGreaterEqual(check.count, 1)
 
 

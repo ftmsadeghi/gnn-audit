@@ -9,5 +9,5 @@
 from .core import Check
 from .report import Report, audit
 
-__version__ = "0.1.0"
+__version__ = "0.1.2"
 __all__ = ["audit", "Report", "Check", "__version__"]
