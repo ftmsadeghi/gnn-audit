@@ -91,3 +91,16 @@ writes the three report formats next to the script.
 ## License
 
 MIT
+
+## With PyTorch Geometric
+
+`gnn-audit` also accepts a PyG `Data` object directly (duck-typing, no extra dependency):
+
+```python
+from torch_geometric.datasets import Planetoid
+from gnn_audit import audit
+
+data = Planetoid(root="/tmp/Cora", name="Cora")[0]
+report = audit(data, task="node_classification")
+report.show()
+```
