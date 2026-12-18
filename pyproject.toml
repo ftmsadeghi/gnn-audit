@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "gnn-audit"
+version = "0.1.0"
+description = "Sanity checks for graph datasets and train/val/test splits, before you train a GNN on them."
+readme = "README.md"
+license = { text = "MIT" }
+authors = [{ name = "Fatemeh Sadeghi" }]
+requires-python = ">=3.9"
+dependencies = ["numpy>=1.21"]
+keywords = ["graph neural networks", "gnn", "dataset", "benchmark", "data quality"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+
+[project.optional-dependencies]
+torch = ["torch"]
+pyg = ["torch", "torch_geometric"]
+dev = ["pytest"]
+
+[project.urls]
+Homepage = "https://github.com/ftmsadeghi/gnn-audit"
+
+[tool.setuptools.packages.find]
+where = ["src"]
